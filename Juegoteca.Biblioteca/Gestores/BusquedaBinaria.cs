@@ -1,4 +1,6 @@
-﻿public int BusquedaBinaria(string titulo)
+﻿using Juegoteca.Biblioteca.Modelos;
+
+public int BusquedaBinaria(List<Videojuego> JuegosDisponibles, string titulo)
 {
     if (JuegosDisponibles == null || JuegosDisponibles.Count == 0 || string.IsNullOrWhiteSpace(titulo))
     {
@@ -6,7 +8,7 @@
     }
 
     int n = JuegosDisponibles.Count;
-    var juegosOrdenados = new List<Juego>(n);
+    var juegosOrdenados = new List<Videojuego>(n);
     var indicesOriginales = new List<int>(n);
 
     // Copiar elementos y conservar sus índices originales
