@@ -2,7 +2,7 @@
 using Juegoteca.Biblioteca.Modelos;
 using Juegoteca.Tests.Datos;
 
-namespace Juegoteca.Tests.Modelos;
+namespace Juegoteca.Tests;
 
 public class VideojuegoTests
 {
