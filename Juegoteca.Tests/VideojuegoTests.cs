@@ -14,7 +14,7 @@ public class VideojuegoTests
 
         // Assert
         Assert.Equal("Celeste", juego.Titulo);
-        Assert.Equal("Maddy Makes Games", juego.Desarrollador);
+        Assert.Equal("Maddy Makes Games", juego.Estudio);
         Assert.Equal(8, juego.HorasJuego);
     }
 

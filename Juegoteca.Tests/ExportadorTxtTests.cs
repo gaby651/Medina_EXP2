@@ -1,52 +1,130 @@
-﻿using Juegoteca.Biblioteca.Exportadores; // Verifica el namespace de tu Exportador
+﻿using Juegoteca.Biblioteca.Modelos;
 using Juegoteca.Biblioteca.Servicios;
 using Juegoteca.Tests.Datos;
-using System.IO;
-using Xunit;
 
 namespace Juegoteca.Tests;
 
-public class ExportadorTxtTests
+public class ExportadorTxtTests : IDisposable
 {
-    [Fact]
-    public void Exportar_CatalogoValido_CreaArchivoConContenido()
+    private readonly ExportadorTxt _exportador;
+    private readonly string _ruta;
+
+    public ExportadorTxtTests()
     {
-        var catalogo = DatosPrueba.Catalogo();
-        var exportador = new ExportadorTxt();
-        string rutaTemporal = Path.Combine(Path.GetTempPath(), $"test_juegoteca_{Guid.NewGuid()}.txt");
+        _exportador = new ExportadorTxt();
+        // Ruta única en la carpeta temporal del sistema para cada prueba.
+        _ruta = Path.Combine(Path.GetTempPath(), $"juegoteca_{Guid.NewGuid():N}.txt");
+    }
 
-        try
+    // 6. Limpieza: xUnit llama a Dispose al terminar cada prueba.
+    public void Dispose()
+    {
+        if (File.Exists(_ruta))
         {
-            exportador.Exportar(catalogo, rutaTemporal);
-
-            Assert.True(File.Exists(rutaTemporal));
-            string contenido = File.ReadAllText(rutaTemporal);
-            Assert.Contains("Celeste", contenido);
-            Assert.Contains("Zelda: BOTW", contenido);
-        }
-        finally
-        {
-            if (File.Exists(rutaTemporal))
-                File.Delete(rutaTemporal);
+            File.Delete(_ruta);
         }
     }
 
+    // 1. Crea el archivo
     [Fact]
-    public void Exportar_ListaVacia_CreaArchivoSinRomperse()
+    public void ExportarATxt_UsuarioConColecciones_CreaElArchivoEnLaRuta()
     {
-        var exportador = new ExportadorTxt();
-        string rutaTemporal = Path.Combine(Path.GetTempPath(), $"test_vacio_{Guid.NewGuid()}.txt");
+        // Arrange
+        var usuario = DatosPrueba.UsuarioConColecciones();
 
-        try
-        {
-            exportador.Exportar(new List<Juegoteca.Biblioteca.Modelos.Videojuego>(), rutaTemporal);
+        // Act
+        _exportador.ExportarATxt(usuario, _ruta);
 
-            Assert.True(File.Exists(rutaTemporal));
-        }
-        finally
-        {
-            if (File.Exists(rutaTemporal))
-                File.Delete(rutaTemporal);
-        }
+        // Assert
+        Assert.True(File.Exists(_ruta));
+    }
+
+    // 2. Contenido
+    [Fact]
+    public void ExportarATxt_UsuarioConColecciones_ContieneNombreColeccionJuegoYTotalDeHoras()
+    {
+        // Arrange
+        var usuario = DatosPrueba.UsuarioConColecciones();
+
+        // Act
+        _exportador.ExportarATxt(usuario, _ruta);
+        string texto = File.ReadAllText(_ruta);
+
+        // Assert
+        Assert.Contains("Ana", texto);
+        Assert.Contains("Pendientes", texto);
+        Assert.Contains("Celeste", texto);
+        Assert.Contains("Total de horas: 8", texto);
+    }
+
+    // 3. Usuario sin colecciones
+    [Fact]
+    public void ExportarATxt_UsuarioSinColecciones_CreaArchivoSoloConEncabezadoSinExcepcion()
+    {
+        // Arrange
+        var usuario = new Usuario("Luis");
+
+        // Act
+        var excepcion = Record.Exception(() => _exportador.ExportarATxt(usuario, _ruta));
+        string texto = File.ReadAllText(_ruta);
+
+        // Assert
+        Assert.Null(excepcion);
+        Assert.Contains("Luis", texto);
+        Assert.DoesNotContain("Colección:", texto);
+    }
+
+    // 4. Sobrescritura
+    [Fact]
+    public void ExportarATxt_DosVecesALaMismaRuta_DejaSoloElContenidoDeLaUltima()
+    {
+        // Arrange
+        var primero = DatosPrueba.UsuarioConColecciones(); // Ana
+        var segundo = new Usuario("Luis");
+
+        // Act
+        _exportador.ExportarATxt(primero, _ruta);
+        _exportador.ExportarATxt(segundo, _ruta);
+        string texto = File.ReadAllText(_ruta);
+
+        // Assert
+        Assert.Contains("Luis", texto);
+        Assert.DoesNotContain("Ana", texto);
+        Assert.DoesNotContain("Pendientes", texto);
+    }
+
+    // Casos de error
+    [Fact]
+    public void ExportarATxt_UsuarioNull_LanzaArgumentNullException()
+    {
+        // Act & Assert
+        Assert.Throws<ArgumentNullException>(() => _exportador.ExportarATxt(null!, _ruta));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ExportarATxt_RutaVacia_LanzaArgumentException(string rutaInvalida)
+    {
+        // Arrange
+        var usuario = DatosPrueba.UsuarioConColecciones();
+
+        // Act & Assert
+        Assert.Throws<ArgumentException>(() => _exportador.ExportarATxt(usuario, rutaInvalida));
+    }
+
+    // 6. Limpieza
+    [Fact]
+    public void Dispose_ArchivoTemporalCreado_LoElimina()
+    {
+        // Arrange
+        _exportador.ExportarATxt(DatosPrueba.UsuarioConColecciones(), _ruta);
+        Assert.True(File.Exists(_ruta));
+
+        // Act
+        Dispose();
+
+        // Assert
+        Assert.False(File.Exists(_ruta));
     }
 }
